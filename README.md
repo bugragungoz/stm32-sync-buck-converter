@@ -229,7 +229,7 @@ The wiring combines three sources:
 
 | Capacitor on the module pads | Resistors and twisted leads |
 |---|---|
-| <img src="docs/img/ina226-filter.jpg" width="400" alt="Film capacitor soldered to the pads of the INA226 module"> | <img src="docs/img/ina226-twisted-leads.jpg" width="340" alt="Two 10 ohm resistors and a twisted pair going to R7"> |
+| <img src="docs/img/ina226-filter.jpg" width="340" alt="Film capacitor soldered to the pads of the INA226 module"> | <img src="docs/img/ina226-twisted-leads.jpg" width="340" alt="Two 10 ohm resistors and a twisted pair going to R7"> |
 
 The two 10 Ω resistors were matched. The capacitor sits where the module's own shunt used to be, right at the inputs. The twisted leads pick up less noise. The corner frequency is
 
