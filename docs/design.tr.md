@@ -41,7 +41,7 @@ Hedef bilerek düşük tutuldu. Bazı parçalar hurdadan çıktı ve sınırlar�
 
 C1, C5 ve R8'in değerleri ile 50 kHz seçimi için kayıtlı bir gerekçe yok.
 
-![Kart üzerinde bobin, çıkış kondansatörü ve şönt](img/power-stage.jpg)
+<img src="img/power-stage.jpg" width="560" alt="Kart üzerinde bobin, çıkış kondansatörü ve şönt">
 
 ## 3. Bobin
 
@@ -126,7 +126,7 @@ Bunun çıkışta da bir sonucu var. Yük altında boşluk üst darbeden eksilir
 
 R7, bobin ile çıkış kondansatörü arasındadır. Oraya bobin akımını osiloskopta görmek için kondu, sonra INA226 için de kullanıldı. Kararlı durumda ortalama bobin akımı yük akımına eşittir; bu yüzden ortalaması alınan okuma yük akımını verir.
 
-![Film kondansatörü ve iki 10 Ω direnciyle INA226 modülü](img/ina226-filter.jpg)
+<img src="img/ina226-filter.jpg" width="420" alt="Film kondansatörü ve iki 10 Ω direnciyle INA226 modülü">
 
 **Filtre.** İlk hâlinde iki 10 Ω direnç ve 0,1 µF vardı. Kesim frekansı 80 kHz, yani anahtarlama frekansının üstündeydi ve 50 kHz'lik dalgalanmanın %85'i geçiyordu. 1,427 µF film kondansatör kesimi 5,6 kHz'e indirdi, geriye %11 kaldı. Kondansatör doğrudan modülün padlerine lehimli, ölçüm kabloları birbirine sarılı.
 
@@ -142,10 +142,10 @@ Buradaki multimetre akımı R7 üzerindeki gerilimden hesaplandı. Bu yüzden gr
 
 ```mermaid
 flowchart LR
-    VS[Gerilim ayarı<br>2 V/s rampa] --> EV((−)) --> KV[× Kv] --> MIN{küçük olan}
-    CS[Akım sınırı] --> EI((−)) --> KI[× Ki] --> MIN
-    MIN --> INT[İntegratör<br>duty %0-50] --> PWM[TIM1<br>50 kHz] --> STAGE[Güç katı]
-    STAGE --> INA[INA226<br>2 ms'de bir]
+    VS["Gerilim ayarı<br>2 V/s rampa"] --> EV(("−")) --> KV["× Kv"] --> MIN{"küçük olan"}
+    CS["Akım sınırı"] --> EI(("−")) --> KI["× Ki"] --> MIN
+    MIN --> INT["İntegratör<br>duty %0-50"] --> PWM["TIM1<br>50 kHz"] --> STAGE["Güç katı"]
+    STAGE --> INA["INA226<br>2 ms'de bir"]
     INA -- Vout --> EV
     INA -- Iout --> EI
 ```

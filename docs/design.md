@@ -41,7 +41,7 @@ The target was kept modest on purpose: several parts are salvaged and their limi
 
 No reason was recorded for the exact values of C1, C5 and R8, or for choosing 50 kHz.
 
-![Inductor, output capacitor and shunt on the board](img/power-stage.jpg)
+<img src="img/power-stage.jpg" width="560" alt="Inductor, output capacitor and shunt on the board">
 
 ## 3. Inductor
 
@@ -126,7 +126,7 @@ One consequence shows up in the output. With load, the gap subtracts from the hi
 
 R7 sits between the inductor and the output capacitor. It was placed there to see the inductor current on the oscilloscope and was later reused for the INA226. In steady state the average inductor current equals the load current, so the averaged reading is the load current.
 
-![INA226 module with the film capacitor and the two 10 Ω resistors](img/ina226-filter.jpg)
+<img src="img/ina226-filter.jpg" width="420" alt="INA226 module with the film capacitor and the two 10 Ω resistors">
 
 **Filter.** The first version used two 10 Ω resistors and 0.1 µF. Its corner is at 80 kHz, above the switching frequency, so 85 % of the 50 kHz ripple passed. A 1.427 µF film capacitor moved the corner to 5.6 kHz and leaves 11 %. The capacitor is soldered to the module pads and the sense wires are twisted.
 
@@ -142,10 +142,10 @@ The multimeter current here is calculated from the voltage across R7, so this ch
 
 ```mermaid
 flowchart LR
-    VS[Voltage set point<br>2 V/s ramp] --> EV((−)) --> KV[× Kv] --> MIN{smaller}
-    CS[Current limit] --> EI((−)) --> KI[× Ki] --> MIN
-    MIN --> INT[Integrator<br>0 to 50 % duty] --> PWM[TIM1<br>50 kHz] --> STAGE[Power stage]
-    STAGE --> INA[INA226<br>every 2 ms]
+    VS["Voltage set point<br>2 V/s ramp"] --> EV(("−")) --> KV["× Kv"] --> MIN{"smaller"}
+    CS["Current limit"] --> EI(("−")) --> KI["× Ki"] --> MIN
+    MIN --> INT["Integrator<br>0 to 50 % duty"] --> PWM["TIM1<br>50 kHz"] --> STAGE["Power stage"]
+    STAGE --> INA["INA226<br>every 2 ms"]
     INA -- Vout --> EV
     INA -- Iout --> EI
 ```
