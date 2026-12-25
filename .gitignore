@@ -1,0 +1,21 @@
+# KiCad
+*-backups/
+.history/
+*.kicad_prl
+*.lck
+_autosave-*
+fp-info-cache
+*.bak
+
+# STM32CubeIDE and gcc
+.metadata/
+Debug/
+Release/
+build/
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+*.d
+*.launch

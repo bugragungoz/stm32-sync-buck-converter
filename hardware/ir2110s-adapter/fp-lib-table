@@ -1,0 +1,1 @@
+(fp_lib_table (lib (name "Adaptors")(type "KiCad")(uri "${KIPRJMOD}/Adaptors.pretty")(options "")(descr "Single sided adapters")))

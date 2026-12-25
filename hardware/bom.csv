@@ -1,0 +1,17 @@
+Ref,Value,Notes
+"Q1, Q2",IRFZ44N,TO-220
+U2,IR2110S,"SOIC-16 wide, on the adapter board"
+D1,UF4007,bootstrap diode
+L1,60 uH,"salvaged toroid, 25 turns"
+C1,1 uF,driver VDD
+C3,4.7 uF,bootstrap
+"C5, C9",100 uF,12 V input
+C7,1000 uF,output
+"C2, C4, C6, C8, C10",100 nF,ceramic
+"R1, R2, R5, R6",10k,"input pull-downs, gate-source"
+"R3, R4",22R,gate
+"R9, R10",330R,driver inputs
+R7,0.1R,"shunt, 0.098 ohm in calibration"
+R8,4k7,output bleeder
+"J1, J2, J3, J8",1x1 pin,STM32 connections
+"J4, J5, J6, J7",wire pad,"12 V in, GND in, GND out, VOUT"
