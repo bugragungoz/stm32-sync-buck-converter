@@ -32,14 +32,14 @@ TEXT = {
     "cv_title": "Output voltage error against the set point",
     "cv_y": "Multimeter minus set point (mV)", "cv_x": "Set voltage (V)",
     "band": "±8 mV", "load": "{} Ω load",
-    "cal_title": "INA226 current against the shunt voltage read by multimeter",
-    "cal_x": "Current from the multimeter, R7 voltage / 0.098 Ω (mA)",
-    "cal_y": "INA226 reading, calibrated (mA)", "equal": "equal readings",
+    "cal_title": "INA226 shunt voltage against the multimeter",
+    "cal_x": "Voltage across R7, multimeter (mV)", "cal_y": "INA226 reading (mV)",
+    "equal": "equal readings", "before": "before calibration", "after": "after calibration",
     "il_title": "Inductor current ripple, 22 Ω load, open loop",
     "il_x": "Time (µs)", "il_y": "Ripple current (A)",
     "il_m": "measured, from the scope capture", "il_c": "calculated, 60 µH and 12 V",
     "f_title": "Sense filter, 2 × 10 Ω", "f_x": "Frequency (kHz)", "f_y": "Gain (%)",
-    "f_sw": "50 kHz switching", "f_a": "0.1 µF, first try", "f_b": "1.427 µF, fitted",
+    "f_sw": "50 kHz switching", "f_m": "measured at 50 kHz", "f_a": "0.1 µF, first try", "f_b": "1.427 µF, fitted",
 }
 
 
@@ -82,12 +82,16 @@ def cv(t):
 
 def calibration(t):
     fig, ax = new(t["cal_title"])
-    p = [(float(r["dmm_r7_mV"]) / R_SHUNT, float(r["ina226_mA"]))
-         for r in rows("cv-closed-loop.csv") if r["load_ohm"] == "7.6"]
-    ax.plot([0, 660], [0, 660], color=MUTED, lw=1.5, ls=(0, (4, 3)), zorder=1)
-    ax.text(560, 520, t["equal"], color=MUTED, fontsize=11)
-    dots(ax, *zip(*p), BLUE, None)
-    ax.set(xlabel=t["cal_x"], ylabel=t["cal_y"], xlim=(0, 680), ylim=(0, 680))
+    before = [(float(r["dmm_r7_mV"]), float(r["ina226_mA_assuming_0R1"]) * 0.1)
+              for r in rows("ina226-calibration.csv") if r["ina226_mA_assuming_0R1"]]
+    after = [(float(r["dmm_r7_mV"]), float(r["ina226_mA"]) * R_SHUNT)
+             for r in rows("cv-closed-loop.csv") if r["load_ohm"] == "7.6"]
+    ax.plot([0, 65], [0, 65], color=MUTED, lw=1.5, ls=(0, (4, 3)), zorder=1)
+    ax.text(65.8, 65, t["equal"], color=MUTED, fontsize=11, va="center")
+    dots(ax, *zip(*before), ORANGE, t["before"])
+    dots(ax, *zip(*after), BLUE, t["after"])
+    ax.set(xlabel=t["cal_x"], ylabel=t["cal_y"], xlim=(0, 76), ylim=(0, 70))
+    ax.legend(loc="upper left", handletextpad=0.2)
     save(fig, "chart-current-calibration")
 
 
@@ -125,14 +129,20 @@ def sense_filter(t):
     f = np.logspace(2, 6, 400)
     fig, ax = new(t["f_title"])
     ax.axvline(50, color=MUTED, lw=1, ls=(0, (4, 3)))
-    ax.text(54, 104, t["f_sw"], color=MUTED, fontsize=11)
+    ax.text(56, 113, t["f_sw"], color=MUTED, fontsize=11)
     for c, color, name in ((0.1e-6, BLUE, t["f_a"]), (1.427e-6, ORANGE, t["f_b"])):
         gain = 100 / np.sqrt(1 + (2 * pi * f * 20 * c) ** 2)
         at50 = 100 / np.sqrt(1 + (2 * pi * 50e3 * 20 * c) ** 2)
         ax.semilogx(f / 1e3, gain, color=color, lw=2, label=name)
         ax.plot(50, at50, "o", ms=9, color=color, mec=BG, mew=1.5)
         ax.text(60, at50 + 1, f"{at50:.0f} %", color=INK, va="bottom")
-    ax.set(xlabel=t["f_x"], ylabel=t["f_y"], xlim=(0.1, 1000), ylim=(0, 112))
+    m = [(100 * float(r["after_mVpp"]) / float(r["before_mVpp"]), BLUE if r["cap_uF"] == "0.1" else ORANGE)
+         for r in rows("sense-filter-ripple.csv")]
+    for value, color in m:
+        ax.plot(50, value, "D", ms=8, mfc=BG, mec=color, mew=2, zorder=3)
+    ax.plot([], [], "D", ms=8, mfc=BG, mec=MUTED, mew=2, ls="none", label=t["f_m"])
+    ax.set(xlabel=t["f_x"], ylabel=t["f_y"], xlim=(0.1, 1000), ylim=(0, 121))
+    ax.set_yticks(range(0, 101, 20))
     ax.set_xticks([0.1, 1, 10, 100, 1000], ["0.1", "1", "10", "100", "1000"])
     ax.grid(False, which="minor")
     ax.legend(loc="lower left")

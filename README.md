@@ -34,25 +34,29 @@ Q1 connects the inductor to the input. When Q1 is off, Q2 carries the inductor c
 
 ## Stage 1: Variable PWM
 
-The first step was a 50 kHz PWM signal whose duty cycle follows a rotary encoder. The encoder sits on a small home-made module.
+The first step was a PWM signal with a fixed frequency of 50 kHz and a duty cycle that follows a rotary encoder.
 
 ![PWM duty cycle from 2 % to 95 %, oscilloscope captures](docs/img/pwm-duty.gif)
 
-<img src="docs/img/encoder-module.jpg" width="420" alt="Rotary encoder on a small module">
+These are captures of the STM32 output at 2, 32, 50, 72 and 95 % duty.
 
-These are captures of the STM32 output at 2, 32, 50, 72 and 95 % duty. The encoder later sets the output voltage and the current limit.
+| Encoder module | Its outputs A and B while turning |
+|---|---|
+| <img src="docs/img/encoder-module.jpg" width="400" alt="Rotary encoder on a small module with three resistors and three capacitors"> | <img src="measurements/scope/18-encoder-a-b.png" width="440" alt="Encoder outputs A and B on the oscilloscope"> |
+
+The encoder was turned into a small plug-in module. Each contact has a 10 kΩ resistor and a 100 nF capacitor, a time constant of 1 ms, to smooth the contact bounce. TIM2 counts the pulses. In the finished converter the same module sets the output voltage and the current limit.
 
 ## Stage 2: Low-side switching and dead time
 
-Before building a half bridge, a single low-side IRFZ44N was driven through the IR2110 with a small incandescent lamp as the load. The test used the same 22 Ω gate resistor as the final board.
+Before building a half bridge, a single low-side IRFZ44N was driven through the IR2110. A small incandescent lamp was the load, so the effect of the duty cycle could be seen by eye. The gate resistor is the same 22 Ω as on the final board.
 
-![Hand-drawn low-side test circuit](docs/img/low-side-test-circuit.jpg)
+![Hand-drawn low-side test circuit: STM32, IR2110, IRFZ44N and a lamp](docs/img/low-side-test-circuit.jpg)
 
 | PWM and gate | PWM and drain |
 |---|---|
 | ![PWM above, MOSFET gate below](measurements/scope/10-low-side-gate.png) | ![PWM above, MOSFET drain below](measurements/scope/11-low-side-drain.png) |
 
-The MOSFET does not follow the PWM immediately. Zooming in on the drain shows by how much:
+First the gate was compared with the PWM, then the drain. The MOSFET does not follow the PWM immediately. This matters in a synchronous buck, because two MOSFETs conducting at once would short the input supply. Zooming in on the drain shows how long the delay is:
 
 ![Switching delays of the MOSFET: 640 ns to turn off, 300 ns to turn on](measurements/scope/08-mosfet-delay-low-side-test.png)
 
@@ -94,6 +98,8 @@ No reason was recorded for the exact values of C5 and R8, or for choosing 50 kHz
 ### Inductor
 
 <img src="docs/img/inductor-sketch.jpg" width="620" alt="The salvaged inductor beside a sketch of its dimensions: 17 mm outside, 8.8 mm inside, 9.5 mm high, 25 turns of 1.5 mm wire">
+
+<img src="docs/img/inductor-tester.jpg" width="620" alt="Component tester reading 0.06 mH, with the inductor beside it">
 
 The inductor had no markings. The core type, its dimensions and 25 turns gave an estimate of 56.6 µH, and an LCR-T4 tester read 0.06 mH. Repeating the estimate with a permeability of 75, the value for yellow and white iron powder [[7]](#references), gives 59 µH.
 
@@ -166,14 +172,14 @@ R7 sits between the inductor and the output capacitor, where it shows the induct
 
 ![Open-loop test with the multimeter at 5.000 V and the oscilloscope](docs/img/open-loop-bench.jpg)
 
-In the first tests the encoder set the duty cycle directly. The load was increased in three steps:
+In the first tests the encoder set the duty cycle directly, which also made it possible to look at other output voltages than 5 V. The load was increased in three steps:
 
 | Load | Current | Notes |
 |---|---|---|
 | none | | 5.149 V at the output |
 | 22 Ω | 0.22 A | 4.988 V at the same setting |
 | 5.6 Ω | 0.89 A | |
-| 4.2 Ω | 1.11 A | 111.0 mV across R7. Ran for a long time without problems |
+| 4.2 Ω | 1.11 A | 111.0 mV across R7. The aim was 1.2 A, to push the board a little. Ran for a long time without problems |
 
 <img src="docs/img/load-test.jpg" width="420" alt="Test with a 4.2 Ω load on a heatsink. The multimeter reads 111.0 mV across R7">
 
@@ -181,7 +187,7 @@ In the first tests the encoder set the duty cycle directly. The load was increas
 |---|---|
 | ![Dead time between the two driver inputs](measurements/scope/01-dead-time-600ns.png) | ![Q1 gate, Q1 source and their difference](measurements/scope/03-q1-vgs-bootstrap.png) |
 
-The bootstrap supply works: Q1 sees 9.6 V between gate and source. That is just under the 10 V recommended for the driver, so there is no room for a lower input voltage.
+The first capture shows the dead time between the two driver inputs. The second shows that the bootstrap supply works and the high-side MOSFET switches cleanly: Q1 sees 9.6 V between gate and source. That is just under the 10 V recommended for the driver, so there is no room for a lower input voltage.
 
 Dead time also costs duty. With load, the gap subtracts from the high-side pulse, so 5 V needs a commanded duty of about 0.447 instead of 0.417.
 
@@ -191,11 +197,13 @@ The output ripple is about 40 mV, less than 1 % of the output. The spikes at the
 
 ### Inductor current
 
-Subtracting the two sides of R7 on the oscilloscope shows the inductor current.
+R7 is on the high side, so one probe goes on each end and the oscilloscope subtracts the two. The difference, in purple, is the inductor current.
+
+![Both ends of R7 and their difference, with cursors 80 mV apart](measurements/scope/09-inductor-current-200mV-scale.png)
 
 ![Measured and calculated inductor ripple](docs/img/chart-inductor-ripple.png)
 
-Cursors on the outer peaks gave 80 mV, or 0.8 A, which meets the 40 % criterion. Reading the trace itself back from two captures gives 61 to 65 mV, or about 0.65 A. The calculation predicts 0.97 A.
+Cursors on the outer peaks gave 80 mV, or 0.8 A, which meets the 40 % criterion. Reading the trace itself back from the captures gives 59 to 65 mV, or about 0.65 A. The ripple is the same at 22 Ω and 11 Ω, as it should be, because it does not depend on the load. The calculation predicts 0.97 A.
 
 The slopes narrow this down. The rising slope depends on the input voltage and the falling slope does not, yet they imply 94 µH and 91 µH. An error in the input voltage would affect only one of them. Either the inductance at 50 kHz is about one and a half times what the tester read, or the oscilloscope measurement reads low by the same factor. Measuring the inductor again at 50 kHz would settle it.
 
@@ -205,21 +213,60 @@ The slopes narrow this down. The rising slope depends on the input voltage and t
 
 ### Current and voltage sensing
 
-The current is measured on the high side so that the ground connection stays intact. A discrete op-amp would need a supply above the measured rail, which means an extra boost converter in the final design. The INA226 accepts up to 36 V, has its own ADC and reads the output voltage over the same I²C link, without a divider [[9]](#references).
-
-<img src="docs/img/ina226-filter.jpg" width="420" alt="INA226 module with the film capacitor and the two 10 Ω resistors">
+The current is measured on the high side so that the ground connection stays intact. An op-amp with a high CMRR could do it, but it would need a supply above the measured rail, and a boost converter just for that makes little sense in the final design. The INA226 accepts rails up to 36 V and has its own ADC, so the STM32 reads it over I²C [[9]](#references). One extra wire gives it the output voltage, without a divider.
 
 R7 was placed in series with the inductor to see its waveform, and was reused here. In steady state the average inductor current equals the load current. Each 332 µs conversion spans more than 16 switching periods, so the reading is the load current.
 
-**Filter.** The datasheet suggests up to 10 Ω in each input and 0.1 to 1 µF between them [[9]](#references). With two 10 Ω resistors and 0.1 µF the corner is at 80 kHz, above the switching frequency, and 85 % of the 50 kHz ripple passes. A 1.427 µF film capacitor moved it to 5.6 kHz. The capacitor is soldered to the module pads and the sense wires are twisted to pick up less noise.
+### Sense filter
 
-![Sense filter response](docs/img/chart-sense-filter.png)
+![Wiring between R7 and the INA226, with the filter](docs/img/ina226-wiring.png)
 
-**Calibration.** The larger capacitor brought the readings a little closer, but an offset remained: voltage read 5.14 % high and current 13.3 % low. The datasheet allows 0.1 % [[9]](#references), so the cause is probably outside normal tolerance and is still unknown. Readings at many points between 0 and 6 V, with 22, 11 and 7.6 Ω loads, gave correction factors of 0.951 and 1.153. An ammeter in series gave 0.098 Ω for R7.
+The wiring combines three sources:
 
-![INA226 current against the multimeter](docs/img/chart-current-calibration.png)
+- **Filter:** the datasheet puts up to 10 Ω in each input and 0.1 to 1 µF between them, and asks for a Kelvin connection at the shunt [[9]](#references).
+- **Module:** a diagram on the Particle forum shows the same filter on this type of module with an external shunt [[10]](#references).
+- **Leads:** the wiring diagram of a Japanese INA226 module asks for the sense leads to be twisted [[11]](#references).
 
-The multimeter current is calculated from the voltage across R7, so this chart does not check the 0.098 Ω value itself.
+| Capacitor on the module pads | Resistors and twisted leads |
+|---|---|
+| <img src="docs/img/ina226-filter.jpg" width="400" alt="Film capacitor soldered to the pads of the INA226 module"> | <img src="docs/img/ina226-twisted-leads.jpg" width="340" alt="Two 10 ohm resistors and a twisted pair going to R7"> |
+
+The two 10 Ω resistors were matched. The capacitor sits where the module's own shunt used to be, right at the inputs. The twisted leads pick up less noise. The corner frequency is
+
+```math
+f_c=\frac{1}{2\pi\,(2R)\,C}
+```
+
+| Capacitor | Corner | 50 kHz ripple left, calculated | Measured |
+|---|---|---|---|
+| 0.1 µF | 80 kHz | 85 % | no visible change |
+| 1.427 µF, marked 1.5 µF | 5.6 kHz | 11 % | 22 to 24 % |
+
+With 0.1 µF the corner is above the switching frequency, so the ripple goes straight through. The larger capacitor removes most of it:
+
+| Across R7, before the filter | At the INA226, after 1.427 µF |
+|---|---|
+| ![Ripple across R7 with an 11 ohm load](measurements/scope/12-sense-before-filter-11ohm.png) | ![Ripple after the filter with an 11 ohm load](measurements/scope/13-sense-after-1427nF-11ohm.png) |
+
+![Sense filter response, calculated and measured](docs/img/chart-sense-filter.png)
+
+Both capacitors attenuate less than calculated. The cause has not been found.
+
+### Calibration
+
+Even with a quiet input the INA226 did not agree with the multimeter. Three loads show the same ratio, so it is a gain error and not noise:
+
+| Load | R7, multimeter | R7, INA226 | Error |
+|---|---|---|---|
+| 22 Ω | 21.4 mV | 18.55 mV | −13.3 % |
+| 11 Ω | 40.1 mV | 34.8 mV | −13.2 % |
+| 7.6 Ω | 55.5 mV | 48.1 mV | −13.3 % |
+
+The voltage reading was about 5 % high. The datasheet allows 0.1 % for both [[9]](#references), so the cause is probably outside normal tolerance. The filter resistors are not the reason: without them the reading fell by another 1.5 %. Two factors in the firmware, 1.153 for current and 0.951 for voltage, bring the readings in line.
+
+![INA226 shunt voltage before and after calibration](docs/img/chart-current-calibration.png)
+
+The output was then swept between 0 and 6 V and compared again at many points. Both instruments read the same two points on R7, so its exact value does not affect this comparison. It does affect the current, and an ammeter in series gave 0.098 Ω. The component tester had shown 0.11 Ω.
 
 ### Control
 
@@ -247,7 +294,15 @@ The output filter settles within a few milliseconds, so the power stage can be t
 
 **Soft start.** The set point rises at 2 V/s, so charging C7 takes only about 2 mA.
 
+**Operation.** The encoder no longer sets the duty cycle. It sets the target voltage in 100 mV steps, or the current limit in 10 mA steps, and pressing it switches between the two. The display shows the new setting for 1.5 s and then returns to the measured voltage and current. A `CC` in front of the voltage means that the current limit is active.
+
 ### Constant voltage
+
+The voltage loop was tested first, without a current limit. Set to 5 V, the output stays there with and without a load:
+
+![Display and multimeter at 5 V, without a load and with 11 ohm](docs/img/cv-5v.jpg)
+
+The same check was repeated over the whole range:
 
 ![Output voltage error against the set point](docs/img/chart-cv-error.png)
 
@@ -258,19 +313,21 @@ The output filter settles within a few milliseconds, so the power stage can be t
 | 11 Ω | 1.000 V | 0.999 V | 90 mA |
 | 7.6 Ω | 5.000 V | 4.992 V | 631 mA |
 
-Of 23 loaded points up to 5 V, 17 are within 8 mV, about one timer step. The other six are off by 14 to 96 mV and have not been repeated. All of them are in [the CSV](measurements/cv-closed-loop.csv).
+Of 23 loaded points up to 5 V, 17 are within 8 mV, about one timer step. The other six are off by 14 to 96 mV and have not been repeated. The largest, 3.496 V at a setting of 3.4 V, is exactly 100 mV above the pattern of its neighbours and may be a typing error. All readings are in [the CSV](measurements/cv-closed-loop.csv). The loop was also checked at 22 Ω, but those readings were not kept.
 
 ### From constant voltage to constant current
 
 ![The operating point moving between constant voltage and constant current with an 11 Ω load](docs/img/cv-cc.gif)
 
-With an 11 Ω load, the set voltage and the limit were raised in turn. The display shows what the INA226 reads, and the multimeter shows the voltage across R7.
+The set voltage and the limit were raised in turn, first without a load and then with 11 Ω. The display shows what the INA226 reads, and the multimeter shows the voltage across R7.
 
 | Load | Set | Limit | R7 voltage | Current from R7 | Output | Mode |
 |---|---|---|---|---|---|---|
+| none | 2.0 V | 300 mA | 0.0 mV | 0 mA | 2.000 V | CV |
 | 11 Ω | 2.0 V | 300 mA | 17.5 mV | 179 mA | 2.000 V | CV |
 | 11 Ω | 3.3 V | 300 mA | 29.0 mV | 296 mA | 3.300 V | CV |
 | 11 Ω | 3.7 V | 300 mA | 29.5 mV | 301 mA | 3.357 V | CC |
+| 11 Ω | 4.1 V | 300 mA | 29.5 mV | 301 mA | 3.357 V | CC |
 | 11 Ω | 4.1 V | 390 mA | 36.0 mV | 367 mA | 4.100 V | CV |
 | 11 Ω | 6.0 V | 390 mA | 38.3 mV | 391 mA | 4.360 V | CC |
 | 7.6 Ω | | 500 mA | 49.1 mV | 501 mA | 3.961 V | CC |
@@ -302,7 +359,7 @@ These come from datasheet values [[2]](#references)[[3]](#references) and are no
 - Record the load step and soft start on the oscilloscope
 - Measure the inductor again at 50 kHz and find its saturation current, then test at 2 A
 - Repeat the six voltage readings that are off
-- Find the cause of the INA226 gain errors
+- Find the cause of the INA226 gain errors, and of the weaker filter
 - Add hardware over-current and over-voltage protection
 
 ## In this repository
@@ -326,4 +383,6 @@ Drawn in KiCad, etched at home by toner transfer. The firmware was written with 
 6. B. Hauke, [*Basic Calculation of a Buck Converter's Power Stage*](https://ti.com/lit/pdf/SLVA477), Texas Instruments, application report SLVA477.
 7. Micrometals, [*Power Conversion Iron Powders*](https://www.micrometals.com/products/materials/pc/). Material -26: permeability 75, yellow and white.
 8. J. Arrigo, [*Input and Output Capacitor Selection*](https://ti.com/lit/pdf/slta055), Texas Instruments, application report SLTA055, 2006.
-9. Texas Instruments, [*INA226 High-Side or Low-Side Measurement, Bi-Directional Current and Power Monitor*](https://www.ti.com/lit/gpn/INA226), datasheet SBOS547.
+9. Texas Instruments, [*INA226 High-Side or Low-Side Measurement, Bi-Directional Current and Power Monitor*](https://www.ti.com/lit/gpn/INA226), datasheet SBOS547. Input filtering in section 6.4.2, layout in section 8.4.1.
+10. Particle Community, [*INA226 Current/Power Monitor with Electron: Library and Wiring Help*](https://community.particle.io/t/ina226-current-power-monitor-with-electron-library-and-wiring-help/43436?page=2), forum thread, wiring diagram in post 32, 2020.
+11. Strawberry Linux, [*INA226iso-250 isolated I²C current measurement set*](https://strawberry-linux.com/catalog/items?code=14226), product page with wiring diagram, in Japanese.
