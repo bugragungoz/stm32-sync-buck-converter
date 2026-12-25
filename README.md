@@ -4,6 +4,9 @@
 > [!IMPORTANT]
 > **In development.** Testing and tuning are not finished. Efficiency, temperature and load-step response have not been measured yet, and values in this repository may change.
 
+> [!NOTE]
+> **How this page was made.** The circuit design, the measurements and the test reports behind this page are my own work. Claude compiled this repository and prepared this README from them. It also added the calculations and the simulation in [`analysis`](analysis), and the values read back from the oscilloscope pictures. I have not personally checked the compilation or this README.
+
 ![The assembled board](docs/img/board-top.jpg)
 
 A 12 V input test board with two IRFZ44N MOSFETs and an IR2110S driver. An STM32F103 reads the output voltage and current from an INA226 every 2 ms and adjusts the duty cycle. It is the first stage of a four-switch buck-boost supply, and this page follows it from the first PWM signal to the closed loop.
