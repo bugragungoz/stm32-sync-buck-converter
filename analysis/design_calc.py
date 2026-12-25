@@ -1,6 +1,6 @@
 """Design numbers for the synchronous buck test board.
 
-Every figure quoted in docs/design.md comes from this script.
+The calculated values in the README come from this script.
 Inputs are either measured on the board, read from a datasheet, or taken
 from firmware/closed-loop/main.c; the comment says which.
 
