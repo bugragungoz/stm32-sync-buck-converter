@@ -147,14 +147,14 @@ R7 sits between the inductor and the output capacitor, where it shows the induct
 
 ## Stage 5: Circuit board
 
-![The same board as a KiCad layout, toner, etched copper, solder side and finished assembly](docs/img/design-to-board.gif)
-
 ![Board layout in the KiCad editor](docs/img/pcb-kicad.png)
 
 - Single-sided, so it can be etched at home. A printed board was chosen over perfboard because parts are easier to replace on it.
 - The path carrying the inductor current is 2 mm wide. The 12 V feed is 1 mm at its widest, and signals are 0.8 mm.
 - The ground of C5, C6 and C10 sits on a separate island. A wire link, the short red track, joins it to the main ground.
 - The IR2110S is a 16-pin SOIC and sits on a [home-made adapter](hardware/ir2110s-adapter).
+
+![The same board as a KiCad layout, toner, etched copper, solder side and finished assembly](docs/img/design-to-board.gif)
 
 | Solder side | Lit from behind |
 |---|---|
