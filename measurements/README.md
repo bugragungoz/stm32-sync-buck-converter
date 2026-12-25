@@ -27,8 +27,12 @@ Taken on 10-27 October 2026 with a Hantek DSO2D15 oscilloscope and a UNI-T UT89X
 
 `inductor-current-22ohm.csv` is the math trace of 06, read back from the picture at 100 mV/div. The trace swings by about 65 mV in 06 and 61 mV in 09, so the two scales agree. Divided by 0.098 Ω that is about 0.65 A. The scale of the math trace in 07 is not visible, so use that one for its shape only.
 
-`ina226-calibration.csv` holds the readings before calibration, when the firmware still assumed 0.1 Ω and no correction.
+`ina226-calibration.csv` holds the readings before calibration, when the firmware still assumed 0.1 Ω and no correction. `ina226-voltage-calibration.csv` compares the output voltage in the same state.
 
-`sense-filter-ripple.csv` is the 50 kHz part of the math trace in 12 to 17, read back from the pictures at 100 mV/div. The difference between CH1 and CH2 at their own 100 mV/div gives the same amplitude, which confirms that scale. 16 and 17 look the same, and the original folder names have them the other way round. The labels here follow the notes written on the pictures.
+`sense-filter-ripple.csv` is the 50 kHz part of the math trace in 12 to 17, read back from the pictures at 100 mV/div. The difference between CH1 and CH2 at their own 100 mV/div gives the same amplitude, which confirms that scale. 16 and 17 look the same, and the original folder names have them the other way round. The labels here follow the notes written on the pictures. The folders for 12 to 15 say 1 µF, which is rounded: the capacitor was marked 155 and measured 1.427 µF before it was fitted that day.
+
+The 8-bit steps are 4 mV at 100 mV/div and 0.8 V at 20 V/div, so differences of a few mV in 12 to 17, or of a few tenths of a volt in 03, mean little.
+
+In 05, 12, 13 and 14 large bursts repeat every 42 to 46 µs. The converter switches every 20 µs, so they come from somewhere else.
 
 The charts in `docs/img` are drawn from these files by `analysis/figures.py`.

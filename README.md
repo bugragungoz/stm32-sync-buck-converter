@@ -11,7 +11,7 @@ A 12 V input test board with two IRFZ44N MOSFETs and an IR2110S driver. An STM32
 > [!WARNING]
 > There is no hardware over-current or over-voltage protection. The firmware limits react in milliseconds, so a hard short can destroy the MOSFETs.
 
-**Stages:** [1 PWM](#stage-1-variable-pwm) · [2 Low-side test](#stage-2-low-side-switching-and-dead-time) · [3 Design](#stage-3-design) · [4 Schematic](#stage-4-schematic) · [5 Board](#stage-5-circuit-board) · [6 Open loop](#stage-6-open-loop) · [7 Closed loop](#stage-7-closed-loop) · [Results](#calculated-and-measured) · [Next steps](#next-steps) · [References](#references)
+**Stages:** [1 PWM](#stage-1-variable-pwm) · [2 Low-side test](#stage-2-low-side-switching-and-dead-time) · [3 Design](#stage-3-design) · [4 Schematic](#stage-4-schematic) · [5 Board](#stage-5-circuit-board) · [6 Open loop](#stage-6-open-loop) · [7 Closed loop](#stage-7-closed-loop) · [Results](#calculated-and-measured) · [Limits](#design-limits) · [Next steps](#next-steps) · [References](#references)
 
 ## Specifications
 
@@ -60,7 +60,7 @@ First the gate was compared with the PWM, then the drain. The MOSFET does not fo
 
 ![Switching delays of the MOSFET: 640 ns to turn off, 300 ns to turn on](measurements/scope/08-mosfet-delay-low-side-test.png)
 
-The drain finishes rising 640 ns after the turn-off command, and the MOSFET starts to conduct 300 ns after the turn-on command. In a half bridge, Q2 may only be told to turn on once Q1 is certain to be off first:
+The drain starts to rise 440 ns after the turn-off command and finishes after 640 ns. The MOSFET starts to conduct 300 ns after the turn-on command. The last 200 ns also depend on the lamp, which has to charge the output capacitance, so taking the full 640 ns is the cautious choice. In a half bridge, Q2 may only be told to turn on once Q1 is certain to be off first:
 
 ```math
 t_{dead}>t_{off}-t_{on}=640-300=340\ \text{ns}
@@ -78,10 +78,10 @@ The target was 5 V from a 12 V LED power supply, up to 2 A at 50 kHz, with first
 
 | Part | Chosen because | Check |
 |---|---|---|
-| **Q1, Q2: IRFZ44N** | In stock, 55 V rating, low on-resistance [[3]](#references). The parts are of uncertain origin, so their timing was measured | 17.5 mΩ gives 23 mW of conduction loss at 1.11 A, so no heatsink |
+| **Q1, Q2: IRFZ44N** | In stock, 55 V rating, low on-resistance [[3]](#references). The parts are of uncertain origin, so their timing was measured | No heatsink. With [all the losses](#calculated-and-measured) counted, Q1 dissipates at most about 0.2 W at 1.11 A, a rise of about 13 °C. Not measured |
 | **U2: IR2110S** | In stock. Drives both sides and has separate HIN and LIN inputs, so the firmware sets the dead time | 10 ns channel mismatch [[2]](#references) against 597 ns |
-| **D1: UF4007** | Fast enough for a bootstrap diode: 75 ns [[5]](#references), where 100 ns is allowed [[4]](#references). FR107 was too slow, and a hot Schottky would leak charge | Blocks 12 V, rated 1000 V |
-| **C3 + C4: 4.7 µF + 100 nF** | In stock. The ceramic supplies the fast edge and the electrolytic holds the charge | [73 nF](#bootstrap-supply) is enough |
+| **D1: UF4007** | Fast enough for a bootstrap diode: 75 ns [[5]](#references), where 100 ns is allowed [[4]](#references). FR107 was too slow, and a hot Schottky would leak charge | At 12 V that leakage hardly matters. The 10 mA maximum of a hot 1N5819 [[13]](#references) would drain about 20 mV per cycle, and its lower drop would give the driver about 0.5 V more |
+| **C3 + C4: 4.7 µF + 100 nF** | In stock. The ceramic supplies the fast edge and the electrolytic holds the charge | [0.37 to 1.1 µF](#bootstrap-supply) with a ×15 margin |
 | **L1: 60 µH toroid** | Salvaged, with a suitable core and thick wire. Estimated from the core first, then measured | [0.97 A](#inductor) of ripple |
 | **C7: 1000 µF low-ESR** | Two 1000 µF parts were measured and the one with the lower ESR was fitted | [49 mV](#output-capacitor) instead of 126 mV |
 | **C9 + C10: 100 µF + 100 nF** | Enough for a 1 A start. The ripple rating of the salvaged part is unknown | 0.49 A RMS at 1 A, 0.99 A at 2 A |
@@ -128,13 +128,20 @@ L1 and C7 resonate at 645 Hz.
 
 ### Bootstrap supply
 
-The source of Q1 follows the switch node, so its gate has to be driven about 10 V above 12 V. C3 and C4 store that supply and recharge through D1 whenever Q2 pulls the switch node to ground. The charge taken per cycle is [[4]](#references)
+The source of Q1 follows the switch node, so its gate has to be driven about 10 V above 12 V. C3 and C4 store that supply and recharge through D1 whenever Q2 pulls the switch node to ground. The charge taken per cycle is
 
 ```math
 Q=Q_g+\frac{I_{QBS}}{f_{sw}}+Q_{ls}=63+4.6+5=72.6\ \text{nC}
 ```
 
-About 11 V reaches the capacitor and the IR2110 asks for at least 10 V [[2]](#references). A drop of 1 V sets a minimum of 73 nF, and the ×15 margin recommended in [[4]](#references) gives 373 nF. The fitted 4.8 µF droops by 15 mV per cycle.
+About 11 V should reach the capacitor, and the IR2110 asks for at least 10 V [[2]](#references). Two ways of sizing it give different numbers, because they allow a different drop:
+
+| Method | Minimum | With the ×15 margin of [[4]](#references) |
+|---|---|---|
+| 1 V of drop, so the driver stays above 10 V: *C* = *Q* / 1 V | 73 nF | 1.09 µF |
+| Equation 2 of [[4]](#references): twice (2*Q*<sub>g</sub> + *I*<sub>QBS</sub>/*f*<sub>sw</sub> + *Q*<sub>ls</sub>), divided by the whole 10.9 V supply | 25 nF | 373 nF |
+
+The fitted 4.8 µF is well above both and droops by 15 mV per cycle.
 
 ## Stage 4: Schematic
 
@@ -187,13 +194,13 @@ In the first tests the encoder set the duty cycle directly, which also made it p
 |---|---|
 | ![Dead time between the two driver inputs](measurements/scope/01-dead-time-600ns.png) | ![Q1 gate, Q1 source and their difference](measurements/scope/03-q1-vgs-bootstrap.png) |
 
-The first capture shows the dead time between the two driver inputs. The second shows that the bootstrap supply works and the high-side MOSFET switches cleanly: Q1 sees 9.6 V between gate and source. That is just under the 10 V recommended for the driver, so there is no room for a lower input voltage.
+The first capture shows the dead time between the two driver inputs. The second shows that the bootstrap supply works and the high-side MOSFET switches cleanly: Q1 sees 9.6 V between gate and source. At 20 V per division the oscilloscope reads in steps of 0.8 V, so this can't tell whether the supply is just below or just above the 10 V recommended for the driver. Either way there is [little margin](#design-limits).
 
 Dead time also costs duty. With load, the gap subtracts from the high-side pulse, so 5 V needs a commanded duty of about 0.447 instead of 0.417.
 
 ![Output voltage, DC coupled above and AC coupled below](measurements/scope/05-vout-dc-and-ripple.png)
 
-The output ripple is about 40 mV, less than 1 % of the output. The spikes at the switching edges are not included in that figure.
+The output ripple is about 40 mV, less than 1 % of the output. The large bursts are not included in that figure. They are not the switching edges of this converter: they come every 42 to 46 µs in four different captures, while the converter switches every 20 µs. The 12 V supply is a possible source, but this has not been checked.
 
 ### Inductor current
 
@@ -205,7 +212,9 @@ R7 is on the high side, so one probe goes on each end and the oscilloscope subtr
 
 Cursors on the outer peaks gave 80 mV, or 0.8 A, which meets the 40 % criterion. Reading the trace itself back from the captures gives 59 to 65 mV, or about 0.65 A. The ripple is the same at 22 Ω and 11 Ω, as it should be, because it does not depend on the load. The calculation predicts 0.97 A.
 
-The slopes narrow this down. The rising slope depends on the input voltage and the falling slope does not, yet they imply 94 µH and 91 µH. An error in the input voltage would affect only one of them. Either the inductance at 50 kHz is about one and a half times what the tester read, or the oscilloscope measurement reads low by the same factor. Measuring the inductor again at 50 kHz would settle it.
+The slopes narrow this down. The rising slope depends on the input voltage and the falling slope does not, yet they imply 94 µH and 91 µH. An error in the input voltage would affect only one of them.
+
+The likely reason is the core itself. The permeability of this iron powder rises with the AC flux in it, and its rated value is taken at 10 gauss. Here the peak is about 300 gauss, where the manufacturer's curve gives 1.39 times the rated value [[12]](#references). That turns the 59 µH from the core into 81 µH and the ripple into 0.72 A, close to what was measured. It assumes that the core really is this material. Measuring the inductor in use at 50 kHz would confirm it.
 
 ## Stage 7: Closed loop
 
@@ -216,6 +225,8 @@ The slopes narrow this down. The rising slope depends on the input voltage and t
 The current is measured on the high side so that the ground connection stays intact. An op-amp with a high CMRR could do it, but it would need a supply above the measured rail, and a boost converter just for that makes little sense in the final design. The INA226 accepts rails up to 36 V and has its own ADC, so the STM32 reads it over I²C [[9]](#references). One extra wire gives it the output voltage, without a divider.
 
 R7 was placed in series with the inductor to see its waveform, and was reused here. In steady state the average inductor current equals the load current. Each 332 µs conversion spans more than 16 switching periods, so the reading is the load current.
+
+The input range of the INA226 is ±81.92 mV, or 0.84 A with this shunt. Without a filter, the ripple peaks would pass that limit at a load of about 0.5 A. Behind the filter described below there is room up to about 0.78 A, which is why the current limit stops at 600 mA and the trip is at 700 mA.
 
 ### Sense filter
 
@@ -242,7 +253,7 @@ f_c=\frac{1}{2\pi\,(2R)\,C}
 | 0.1 µF | 80 kHz | 85 % | no visible change |
 | 1.427 µF, marked 1.5 µF | 5.6 kHz | 11 % | 22 to 24 % |
 
-With 0.1 µF the corner is above the switching frequency, so the ripple goes straight through. The larger capacitor removes most of it:
+With 0.1 µF the corner is above the switching frequency, so the ripple goes straight through. The larger one was a film capacitor marked 155, measured at 1.427 µF before it was fitted, a little above the range in the datasheet. It removes most of the ripple:
 
 | Across R7, before the filter | At the INA226, after 1.427 µF |
 |---|---|
@@ -250,7 +261,7 @@ With 0.1 µF the corner is above the switching frequency, so the ripple goes str
 
 ![Sense filter response, calculated and measured](docs/img/chart-sense-filter.png)
 
-Both capacitors attenuate less than calculated. The cause has not been found.
+Both capacitors seem to attenuate less than calculated. Part of this must be measurement error, because a passive filter cannot give the 104 % read with 0.1 µF. The readings are 5 to 9 mV too high, one or two steps of the oscilloscope at 100 mV per division. Whether the filter itself is also weaker than calculated is still open.
 
 ### Calibration
 
@@ -262,7 +273,14 @@ Even with a quiet input the INA226 did not agree with the multimeter. Three load
 | 11 Ω | 40.1 mV | 34.8 mV | −13.2 % |
 | 7.6 Ω | 55.5 mV | 48.1 mV | −13.3 % |
 
-The voltage reading was about 5 % high. The datasheet allows 0.1 % for both [[9]](#references), so the cause is probably outside normal tolerance. The filter resistors are not the reason: without them the reading fell by another 1.5 %. Two factors in the firmware, 1.153 for current and 0.951 for voltage, bring the readings in line.
+The voltage reading was about 5 % high, with the same ratio at [six points](measurements/ina226-voltage-calibration.csv) from 1.5 to 6 V. The datasheet allows 0.1 % for both [[9]](#references). The cause is not known, but some explanations can be ruled out:
+
+- **Filter resistors:** without them the current reading fell by another 1.5 %.
+- **Wires and solder joints:** the multimeter showed the full shunt voltage at the pins of the module too.
+- **Ripple:** the reading at 22 Ω stayed at about 185 mA after the larger filter capacitor was fitted.
+- **A shared reference error:** it would move both readings in the same direction.
+
+A faulty or non-genuine chip is possible, but it has not been tested. Two factors in the firmware, 1.153 for current and 0.951 for voltage, bring the readings in line.
 
 ![INA226 shunt voltage before and after calibration](docs/img/chart-current-calibration.png)
 
@@ -288,9 +306,9 @@ Every 2 ms the firmware turns the voltage and current errors into duty steps and
 k=2\pi f_c T_s=2\pi\cdot 30\cdot 0.002=0.377
 ```
 
-The output filter settles within a few milliseconds, so the power stage can be treated as a plain gain. With one sample of delay the gain could then rise 2.65 times before the loop oscillates. This is a simplified model, and the load-step response has not been measured.
+The output filter settles within a few milliseconds, so the power stage can be treated as a plain gain. With one sample of delay the gain could then rise 2.65 times before the loop oscillates. This gain depends on the input voltage and not on the load. This is a simplified model, and the load-step response has not been measured.
 
-**Current loop.** The shunt also carries the capacitor current, which made this loop oscillate in simulation at full gain. The gain was cut to 0.2, which with the 7.6 Ω design load gives the factor of 1.52 in the firmware.
+**Current loop.** The shunt also carries the capacitor current, which made this loop oscillate in simulation at full gain. The gain was cut to 0.2, which with the 7.6 Ω design load gives the factor of 1.52 in the firmware. Unlike the voltage loop, its gain rises as the load resistance falls. See [design limits](#design-limits).
 
 **Soft start.** The set point rises at 2 V/s, so charging C7 takes only about 2 mA.
 
@@ -336,22 +354,29 @@ The set voltage and the limit were raised in turn, first without a load and then
 
 | Quantity | Calculated | Measured |
 |---|---|---|
-| Inductance | 56.6 µH, from the core | 0.06 mH on the tester, 91 to 94 µH from the slopes |
-| Inductor ripple | 0.97 A | 0.65 to 0.8 A |
+| Inductance | 59 µH from the core, 81 µH with the AC flux | 0.06 mH on the tester, 91 to 94 µH from the slopes |
+| Inductor ripple | 0.97 A at 60 µH, 0.72 A at 81 µH | 0.65 to 0.8 A |
 | Output ripple | 49 mV | about 40 mV |
 | Dead time | 597 ns | 600 ns |
-| Q1 gate-source voltage | about 11 V | 9.6 V |
+| Q1 gate-source voltage | about 11 V | 9.6 V, in steps of 0.8 V |
 | Shunt | 0.1 Ω, marked | 0.098 Ω |
 | Output at the 50 % duty limit | 5.64 V, ideal | 5.26 V at 11 Ω |
 | Efficiency | | not measured |
 
 Estimated losses at 5 V and 1.11 A, without the inductor:
 
-| R7 shunt | Reverse recovery, Coss | Dead time diode | Gate drive | Switching overlap | MOSFET conduction | Sum |
+| R7 shunt | Reverse recovery, Coss | Switching overlap | Gate drive | Dead time diode | MOSFET conduction | Sum |
 |---|---|---|---|---|---|---|
-| 128 mW | 105 mW | 86 mW | 76 mW | 35 to 82 mW | 23 mW | 453 to 499 mW |
+| 128 mW | up to 105 mW | 60 to 98 mW | 76 mW | 50 mW | 23 mW | 442 to 479 mW |
 
-These come from datasheet values [[2]](#references)[[3]](#references) and are not a measurement. They show where to look first: the shunt loses more than both MOSFET channels together.
+These come from datasheet values [[2]](#references)[[3]](#references) and are not a measurement. The reverse recovery figure is for 25 A, so the real one should be lower. They show where to look first: the shunt is the largest single loss, and MOSFET conduction is the smallest.
+
+## Design limits
+
+- **Current:** the INA226 can measure up to 0.84 A with this shunt. The 2 A target needs a smaller one.
+- **Current limit at a near short:** the current loop was tested with 7.6 and 11 Ω loads. Its gain rises as the load resistance falls. In [a simulation](analysis/cc_loop.py) it settles down to 0.2 Ω and oscillates at 0.05 Ω. A simpler model puts the limit at about 0.4 Ω. Nothing below 7.6 Ω has been tested in this mode.
+- **Gate supply:** the IR2110 may switch its output off anywhere between 7.0 and 9.4 V [[2]](#references). An input below 12 V brings Q1 closer to that.
+- **Bypass capacitors:** C5, C6 and C10 return to ground through a 4.6 mm wire link, which adds a few nanohenries. C9 is on the main ground. The next layout should keep all of them on the same copper.
 
 ## Next steps
 
@@ -359,7 +384,9 @@ These come from datasheet values [[2]](#references)[[3]](#references) and are no
 - Record the load step and soft start on the oscilloscope
 - Measure the inductor again at 50 kHz and find its saturation current, then test at 2 A
 - Repeat the six voltage readings that are off
-- Find the cause of the INA226 gain errors, and of the weaker filter
+- Read the Q1 gate-source voltage again on a finer scale
+- Find the source of the bursts on the output
+- Find the cause of the INA226 gain errors, and measure the filter again on a finer scale
 - Add hardware over-current and over-voltage protection
 
 ## In this repository
@@ -386,3 +413,5 @@ Drawn in KiCad, etched at home by toner transfer. The firmware was written with 
 9. Texas Instruments, [*INA226 High-Side or Low-Side Measurement, Bi-Directional Current and Power Monitor*](https://www.ti.com/lit/gpn/INA226), datasheet SBOS547. Input filtering in section 6.4.2, layout in section 8.4.1.
 10. Particle Community, [*INA226 Current/Power Monitor with Electron: Library and Wiring Help*](https://community.particle.io/t/ina226-current-power-monitor-with-electron-library-and-wiring-help/43436?page=2), forum thread, wiring diagram in post 32, 2020.
 11. Strawberry Linux, [*INA226iso-250 isolated I²C current measurement set*](https://strawberry-linux.com/catalog/items?code=14226), product page with wiring diagram, in Japanese.
+12. Micrometals, [*Power Conversion & Line Filter Applications*](https://ee6131b.mit.edu/document/micrometals.pdf), issue L, 2007. Permeability of material -26 against AC flux density, curve on page 27 and fit on page 28.
+13. onsemi, [*1N5817, 1N5818, 1N5819 Axial Lead Rectifiers*](https://www.onsemi.com/pdf/datasheet/1n5817-d.pdf), datasheet.

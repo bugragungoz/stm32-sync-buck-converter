@@ -39,7 +39,7 @@ TEXT = {
     "il_x": "Time (µs)", "il_y": "Ripple current (A)",
     "il_m": "measured, from the scope capture", "il_c": "calculated, 60 µH and 12 V",
     "f_title": "Sense filter, 2 × 10 Ω", "f_x": "Frequency (kHz)", "f_y": "Gain (%)",
-    "f_sw": "50 kHz switching", "f_m": "measured at 50 kHz", "f_a": "0.1 µF, first try", "f_b": "1.427 µF, fitted",
+    "f_sw": "50 kHz switching", "f_m": "measured at 50 kHz", "f_n": "above 100 %: reading error", "f_a": "0.1 µF, first try", "f_b": "1.427 µF, fitted",
 }
 
 
@@ -140,6 +140,7 @@ def sense_filter(t):
          for r in rows("sense-filter-ripple.csv")]
     for value, color in m:
         ax.plot(50, value, "D", ms=8, mfc=BG, mec=color, mew=2, zorder=3)
+    ax.text(41, 108, t["f_n"], color=MUTED, fontsize=11, ha="right", va="center")
     ax.plot([], [], "D", ms=8, mfc=BG, mec=MUTED, mew=2, ls="none", label=t["f_m"])
     ax.set(xlabel=t["f_x"], ylabel=t["f_y"], xlim=(0.1, 1000), ylim=(0, 121))
     ax.set_yticks(range(0, 101, 20))
