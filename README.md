@@ -5,34 +5,114 @@
   <a href="README.tr.md">Türkçe</a>
 </p>
 
-![The assembled board](docs/photo-board.jpg)
+> [!IMPORTANT]
+> **In development.** Testing and tuning are not finished. Efficiency, temperature and load-step response have not been measured yet, and values in this repository may change.
+
+![The assembled board](docs/img/board-top.jpg)
+
+A 12 V input test board with two IRFZ44N MOSFETs and an IR2110S driver. An STM32F103 reads the output voltage and current from an INA226 every 2 ms and adjusts the duty cycle. It is the first stage of a four-switch buck-boost supply. The schematic, single-sided board and measurements are all here, and the [design notes](docs/design.md) explain how each part was chosen.
 
 > [!WARNING]
-> The board has no hardware over-current or over-voltage protection. The limits are in firmware and react in milliseconds, so a hard short can destroy the MOSFETs. Efficiency and temperature have not been measured.
+> There is no hardware over-current or over-voltage protection. The firmware limits react in milliseconds, so a hard short can destroy the MOSFETs.
 
-A 12 V input test board built around two IRFZ44N MOSFETs and an IR2110S driver. The STM32 reads output voltage and current from an INA226 and adjusts the duty cycle every 2 ms. A rotary encoder sets the voltage and the current limit, and a small OLED shows the readings.
+## From layout to board
+
+![The same board as a KiCad layout, toner, etched copper, solder side and finished assembly](docs/img/design-to-board.gif)
 
 ## Specifications
 
 | | |
 |---|---|
 | Input | 12 V |
-| Output | Set from 0 to 6 V. Reaches about 5.3 V with an 11 Ω load, because duty is capped at 50 % |
+| Output | Set from 0 to 6 V. Reaches 5.26 V with an 11 Ω load, because duty is capped at 50 % |
 | Tested current | 0.63 A closed loop, about 1.1 A open loop |
 | Current limit | 0 to 600 mA, 300 mA at power-up |
 | Switching | 50 kHz, 597 ns dead time |
-| Control | One integrator; the smaller of the voltage and current errors drives it. About 30 Hz crossover |
-| Soft start | 2 V/s |
-| Firmware trips | 700 mA, 7 V, or loss of the INA226; reset to restart |
-| Board | 100 × 50 mm, single sided, home etched |
+| Control | Voltage and current errors share one integrator, about 30 Hz crossover |
+| Firmware trips | 700 mA, 7 V, or loss of the INA226. Reset to restart |
+| Board | 100 × 50 mm, single-sided, etched at home |
+
+## How it works
+
+![One switching cycle: current path, gate signals, switch node and inductor current](docs/img/switching-cycle.gif)
+
+Q1 connects the inductor to the input and Q2 gives its current a path when Q1 is off. Neither may conduct while the other does, so both stay off for 597 ns at every transition. The waveforms in the animation are calculated.
 
 ## Schematic
 
-![Schematic of the power stage](docs/schematic.png)
+![Schematic of the power stage](docs/img/schematic.svg)
 
-The driver supply comes straight from the 12 V input. R7 sits between the inductor and the output capacitor.
+R7 sits between the inductor and the output capacitor, where it shows the inductor current. The driver supply comes straight from the 12 V input.
 
-## Wiring
+## Circuit board
+
+![Board layout, top view](docs/img/pcb-layout.svg)
+
+All tracks are on the bottom layer. The short red line is a wire link that joins the ground of C5, C6 and C10 to the rest.
+
+| Solder side | Lit from behind |
+|---|---|
+| ![Tinned solder side](docs/img/solder-side.jpg) | ![Solder side with light behind the board](docs/img/solder-side-backlit.jpg) |
+
+## Design choices
+
+| Part | Main reason | Number behind it |
+|---|---|---|
+| IRFZ44N | In stock, 55 V, low on-resistance | 23 mW conduction loss at 1.11 A |
+| IR2110S | Separate high and low inputs, so firmware sets the dead time | 10 ns channel mismatch |
+| 60 µH toroid | Salvaged, estimated from the core and then measured | 0.97 A calculated ripple |
+| 1000 µF low-ESR | Lowest ESR of the two parts measured | 49 mV of ripple instead of 126 mV |
+| 4.7 µF + 100 nF bootstrap | In stock, far above the minimum | 73 nF needed |
+| 0.1 Ω shunt | Makes the inductor current visible on a scope | 128 mW at 1.11 A |
+| INA226 | High-side sensing with the ADC built in | 36 V common mode |
+| 597 ns dead time | Based on measured MOSFET delays | 340 ns minimum |
+
+[Design notes](docs/design.md) has the calculations, the reasons recorded at the time and the points where the board differs from the numbers.
+
+![Inductor, output capacitor and shunt](docs/img/power-stage.jpg)
+
+## Results
+
+### Constant voltage
+
+![Output voltage error against the set point](docs/img/chart-cv-error.png)
+
+| Load | Set | Measured | Current |
+|---|---|---|---|
+| none | 5.000 V | 5.001 V | |
+| 11 Ω | 5.000 V | 4.994 V | 448 mA |
+| 11 Ω | 1.000 V | 0.999 V | 90 mA |
+| 7.6 Ω | 5.000 V | 4.992 V | 631 mA |
+
+Of 23 loaded points up to 5 V, 17 are within 8 mV. The other six are off by 14 to 96 mV and have not been repeated. All of them are in [the CSV](measurements/cv-closed-loop.csv).
+
+### Constant current
+
+| Load | Limit | R7 voltage | Current from R7 | Output |
+|---|---|---|---|---|
+| 11 Ω | 300 mA | 29.5 mV | 301 mA | 3.36 V |
+| 11 Ω | 390 mA | 38.3 mV | 391 mA | 4.36 V |
+| 7.6 Ω | 500 mA | 49.1 mV | 501 mA | 3.96 V |
+
+### Inductor current
+
+![Measured and calculated inductor ripple](docs/img/chart-inductor-ripple.png)
+
+The measured ripple is about 0.65 A and the calculation gives 0.97 A. The [design notes](docs/design.md#3-inductor) discuss the gap.
+
+### Gate signals
+
+| Dead time, 600 ns | High-side gate drive, 9.6 V |
+|---|---|
+| ![Dead time between the two driver inputs](measurements/scope/01-dead-time-600ns.png) | ![Gate-source voltage of the high-side MOSFET](measurements/scope/03-q1-vgs-bootstrap.png) |
+
+More captures are in [measurements](measurements/README.md).
+
+## On the bench
+
+| Closed loop | Open loop, 5.000 V |
+|---|---|
+| ![Closed-loop setup with the STM32, INA226, OLED and encoder](docs/img/closed-loop-bench.jpg) | ![Open-loop test with the multimeter and oscilloscope](docs/img/open-loop-bench.jpg) |
 
 The microcontroller, INA226, OLED and encoder are on a breadboard and are not in the KiCad schematic.
 
@@ -45,55 +125,16 @@ The microcontroller, INA226, OLED and encoder are on a breadboard and are not in
 | PB0 | Encoder button, to GND |
 | PB6, PB7 | SCL, SDA of the INA226 (address 0x44) and the SSD1306 128×32 OLED |
 
-INA226 inputs connect across R7 through two 10 Ω resistors, with a 1.4 µF film capacitor between IN+ and IN− ([photo](docs/photo-ina226-filter.jpg)). VBUS goes to VOUT. IN+ is on the inductor side.
+The INA226 inputs connect across R7 through two 10 Ω resistors, with a 1.4 µF film capacitor between them ([photo](docs/img/ina226-filter.jpg)). IN+ is on the inductor side and VBUS goes to VOUT.
 
-![Closed-loop setup on the bench](docs/photo-closed-loop-setup.jpg)
+## Next steps
 
-## Results
-
-Constant voltage, multimeter reading at the output:
-
-| Load | Set | Measured | Current |
-|---|---|---|---|
-| none | 5.000 V | 5.001 V | |
-| 11 Ω | 5.000 V | 4.994 V | 448 mA |
-| 11 Ω | 3.200 V | 3.196 V | 287 mA |
-| 11 Ω | 1.000 V | 0.999 V | 90 mA |
-| 7.6 Ω | 5.000 V | 4.992 V | 631 mA |
-| 7.6 Ω | 2.100 V | 2.096 V | 257 mA |
-
-Of 23 loaded points up to 5 V, 17 are within 8 mV. The other six are off by 14 to 96 mV and have not been repeated. All of them are in [the CSV](measurements/cv-closed-loop.csv).
-
-Constant current with an 11 Ω load: set to 300 mA the output settled at 3.36 V, set to 390 mA at 4.36 V. These were read on the INA226.
-
-Open loop, the output fell from 5.149 V with no load to 4.988 V at 22 Ω.
-
-| Dead time, 600 ns | High-side gate drive, 9.6 V |
-|---|---|
-| ![Dead time between the two driver inputs](measurements/scope/01-dead-time-600ns.png) | ![Gate-source voltage of the high-side MOSFET](measurements/scope/03-q1-vgs-bootstrap.png) |
-
-More captures are in [measurements](measurements/README.md).
-
-## Building it
-
-1. Open `hardware/buck-test.kicad_pro` in KiCad 10. Parts are in [bom.csv](hardware/bom.csv).
-2. Print `hardware/print/toner-transfer-4up-a4.pdf` at 100 %. It is already mirrored and holds four copies. Add one wire jumper: the ground side of C5, C6 and C10 sits on a separate copper island and has to be joined to the main ground.
-3. Etch the driver adapter from `hardware/ir2110s-adapter` too. The IR2110S is a 16-pin SOIC and does not match the pinout of the 14-pin DIP version.
-4. Build the firmware with `arm-none-eabi-gcc` and ST's [cmsis-device-f1](https://github.com/STMicroelectronics/cmsis-device-f1) and [cmsis-core](https://github.com/STMicroelectronics/cmsis-core):
-
-   ```
-   cd firmware
-   make FW=closed-loop CMSIS_DEVICE=path/to/cmsis-device-f1 CMSIS_CORE=path/to/cmsis-core
-   ```
-
-   The Makefile has been checked for compiling only; the firmware on the board was built in STM32CubeIDE.
-5. Start with `FW=open-loop`, no load and a current-limited supply. Check the dead time at J2 and J3 before going further.
-6. For closed loop, set `SHUNT_MOHM`, `V_GAIN_PERMILLE` and `I_GAIN_PERMILLE` at the top of `main.c` for your own parts.
-
-| Etched copper | Solder side |
-|---|---|
-| ![Copper side after etching](docs/photo-etched-copper.jpg) | ![Solder side of the finished board](docs/photo-solder-side.jpg) |
+- Measure efficiency and temperature
+- Record the load step and soft start on the oscilloscope
+- Repeat the six voltage readings that are off
+- Add hardware over-current and over-voltage protection
+- Find the saturation current of the inductor, then test at 2 A
 
 ## How it was made
 
-Drawn in KiCad, etched at home by toner transfer. The inductor is a salvaged toroid measured at 60 µH. The firmware was written with Claude and tuned on the board. This is the first stage of a four-switch buck-boost supply.
+Drawn in KiCad, etched at home by toner transfer. The firmware was written with Claude and tuned on the board. Notes on the [hardware files](hardware/README.md) and the [firmware](firmware/README.md) are in their own folders.

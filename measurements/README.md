@@ -14,5 +14,8 @@ Taken on 14-27 October 2026 with a Hantek DSO2D15 oscilloscope and a UNI-T UT89X
 | `06-inductor-current-22ohm.png` | Voltage across R7 (math trace), 22 Ω load |
 | `07-inductor-current-5r6.png` | Voltage across R7 (math trace), 5.6 Ω load |
 | `08-mosfet-delay-low-side-test.png` | Earlier low-side test: the MOSFET takes 640 ns to turn off and 300 ns to turn on |
+| `09-inductor-current-200mV-scale.png` | The same signal as 06 with the math trace at 200 mV/div |
 
-Use 06 and 07 for the shape only. The scale of the math trace has not been confirmed, so no ripple current is given.
+`inductor-current-22ohm.csv` is the math trace of 06, read back from the picture at 100 mV/div. The trace swings by about 65 mV in 06 and 61 mV in 09, so the two scales agree. Divided by 0.098 Ω that is about 0.65 A. The scale of the math trace in 07 is not visible, so use that one for its shape only.
+
+The charts in `docs/img` are drawn from these files by `analysis/figures.py`.
